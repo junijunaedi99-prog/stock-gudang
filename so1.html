@@ -23,6 +23,10 @@
     --ink:#0d2b2e; --muted:#5d7377; --line:#d9e4e2;
     --accent:#b45309; --accent-2:#92400e; --accent-soft:#fef3c7; --accent-ink:#ffffff;
     --hero-chip:rgba(255,255,255,.22);
+    /* warna soft per brand (terang) */
+    --b-exit-bg:#fde4e4;   --b-exit-bd:#f0b4b4;   --b-exit-tx:#9b1c1c;
+    --b-expand-bg:#dfeafd; --b-expand-bd:#b0cbf5; --b-expand-tx:#1e40af;
+    --b-kids-bg:#ece4fb;   --b-kids-bd:#cbb9f0;   --b-kids-tx:#5b21b6;
     --red:#b3261e; --red-soft:#fbe9e7;
     --amber:#8a5a00; --amber-soft:#fff3d6;
     --shadow:0 1px 2px rgba(13,43,46,.06), 0 12px 32px rgba(13,43,46,.08);
@@ -33,6 +37,10 @@
     --ink:#e7f2f3; --muted:#8aa3a7; --line:#223639;
     --accent:#f59e0b; --accent-2:#d97706; --accent-soft:#332208; --accent-ink:#04191c;
     --hero-chip:rgba(4,25,28,.18);
+    /* warna soft per brand (gelap) */
+    --b-exit-bg:#3a1c1f;   --b-exit-bd:#6b3036;   --b-exit-tx:#ffb8b8;
+    --b-expand-bg:#1b2a4a; --b-expand-bd:#34508a; --b-expand-tx:#adc7ff;
+    --b-kids-bg:#2a2045;   --b-kids-bd:#4d3d85;   --b-kids-tx:#d0bdff;
     --red:#ff9189; --red-soft:#3a1816;
     --amber:#f2c55c; --amber-soft:#33270a;
     --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.4);
@@ -124,17 +132,12 @@
   select:disabled,input[type=text]:disabled{background:var(--surface-2); color:var(--muted)}
   #operatorManual{margin-top:10px}
 
-  .brands{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:6px; border-radius:20px; background:var(--surface-2); border:1px solid var(--line)}
-  .brand{
-    font:inherit; font-weight:800; font-size:15px; padding:14px 6px; border-radius:14px;
-    border:0; background:transparent; color:var(--muted); cursor:pointer;
-    transition:background-color .15s ease, color .15s ease, transform .15s ease, box-shadow .15s ease;
-    -webkit-tap-highlight-color:transparent;
-  }
-  .brand:hover:not(:disabled){color:var(--ink)}
-  .brand:active:not(:disabled){transform:scale(.97)}
-  .brand[aria-pressed=true]{background:var(--accent); color:var(--accent-ink); box-shadow:0 4px 14px -4px var(--accent)}
-  .brand:disabled{cursor:not-allowed; opacity:.55}
+  /* Dropdown brand: warna soft berubah sesuai pilihan */
+  #brand{font-weight:700}
+  #brand[data-brand="EXIT"]{background:var(--b-exit-bg); border-color:var(--b-exit-bd); color:var(--b-exit-tx)}
+  #brand[data-brand="EXPAND"]{background:var(--b-expand-bg); border-color:var(--b-expand-bd); color:var(--b-expand-tx)}
+  #brand[data-brand="EXITKIDS"]{background:var(--b-kids-bg); border-color:var(--b-kids-bd); color:var(--b-kids-tx)}
+  #brand:disabled{opacity:1; -webkit-text-fill-color:currentColor; cursor:not-allowed}
   button:focus-visible,a:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
 
   /* ---------- Alur scan (2 Langkah: Rak & Barang) ---------- */
@@ -251,9 +254,9 @@
 <div class="topbar">
   <a class="back" href="index.html" aria-label="Kembali ke portal opname">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
-    Pilih File SO
+    KEMBALI
   </a>
-  <span class="pos-pill" id="posBadge">FILE SO 1</span>
+  <span class="pos-pill" id="posBadge">JALUR 1</span>
   <button class="theme-toggle" id="themeToggle" type="button" aria-label="Ganti ke mode malam" title="Ganti tema">
     <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
     <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -273,8 +276,8 @@
   <select id="operator"></select>
   <input id="operatorManual" type="text" placeholder="Ketik nama lengkap" maxlength="40" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" hidden>
 
-  <div class="lbl" id="brandLabel">Brand</div>
-  <div class="brands" role="group" aria-labelledby="brandLabel" id="brands"></div>
+  <label for="brand">Brand</label>
+  <select id="brand"></select>
 
   <div class="lbl">Alur scan</div>
   <div class="steps" id="steps"></div>
@@ -307,7 +310,7 @@
 </div>
 
 <div class="card">
-  <div class="stat-label">Total di sesi ini (<span id="statPos">File SO 1</span>)</div>
+  <div class="stat-label">Total di sesi ini (<span id="statPos">Jalur 1</span>)</div>
   <div class="stats">
     <div class="stat"><span id="total">0</span><small>rak selesai</small></div>
     <div class="stat"><span id="totalItems">0</span><small>barang</small></div>
@@ -329,7 +332,7 @@
 const CONFIG = {
   POS: "1",
   SCRIPT_URL: "https://script.google.com/macros/s/AKfycbxq0Fh7bNBY-RNPKqx-0HGXwFaUUWtxHJL0KgIwD0XXr74L7RCbNZbkIX1S4KJmvXdT/exec",
-  OPERATORS: ["Andi Saputra", "Budi Santoso", "Citra Lestari", "Dedi Kurniawan", "Eka Pratama", "Fajar Nugroho", "Gita Permata", "Hendra Wijaya", "Indah Sari", "Joko Susilo"],
+  OPERATORS: ["Lisna", "Eka", "Mia", "Sulis", "Mei", "Sari"],
   BRANDS: ["EXIT", "EXPAND", "EXITKIDS"],
   NEW_RAK_CODE: "RAKBARU",
   RAK_PATTERN: "^(R|P|RC|YP|SP|YL|BS)[0-9A-Z_-]+",
@@ -407,17 +410,14 @@ manualInput.addEventListener("keydown", e => {
 });
 
 /* ---------- Brand ---------- */
-const brandBox = $("brands");
-CONFIG.BRANDS.forEach(b => {
-  const el = document.createElement("button");
-  el.type = "button"; el.className = "brand"; el.textContent = b; el.dataset.brand = b;
-  el.addEventListener("click", () => { setBrand(b); focusInput(); });
-  brandBox.appendChild(el);
-  session.perBrand[b] = 0;
-});
+const brandSel = $("brand");
+brandSel.add(new Option("— Pilih brand —", ""));
+CONFIG.BRANDS.forEach(b => { brandSel.add(new Option(b, b)); session.perBrand[b] = 0; });
+brandSel.addEventListener("change", () => { setBrand(brandSel.value); focusInput(); });
 function setBrand(b){
   brand = b; store.set(NS + "brand", b);
-  brandBox.querySelectorAll(".brand").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.brand===b)));
+  brandSel.value = b;
+  brandSel.dataset.brand = b;      // dipakai CSS untuk mengganti warna
 }
 if(started()){ brand = tx.brand; setOperator(tx.operator); }
 setBrand(CONFIG.BRANDS.includes(brand) ? brand : "");
@@ -514,7 +514,7 @@ function renderFlow(){
 
   const locked = started();
   opSel.disabled = locked; manualInput.disabled = locked;
-  brandBox.querySelectorAll(".brand").forEach(x => x.disabled = locked);
+  brandSel.disabled = locked;
   $("finish").disabled = n === 0;
   $("newrak").disabled = !(ph === 1 && last && last.rak === tx.rak);
   $("undo").disabled = !locked;
