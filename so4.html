@@ -422,32 +422,60 @@ function setBrand(b){
 if(started()){ brand = tx.brand; setOperator(tx.operator); }
 setBrand(CONFIG.BRANDS.includes(brand) ? brand : "");
 
-/* ---------- Fokus & keyboard layar ---------- */
+/* ---------- Fokus & keyboard layar (Support iOS & Android) ---------- */
 const input = $("barcode");
 let screenKb = false;
-input.setAttribute("inputmode", "none");
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+function applyKbMode() {
+  if (screenKb) {
+    input.removeAttribute("inputmode");
+    input.readOnly = false;
+  } else {
+    input.setAttribute("inputmode", "none");
+  }
+}
+applyKbMode();
+
 function focusInput(){
   if(document.activeElement === manualInput) return;
   input.focus({preventScroll:true});
 }
-const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-$("kbToggle").addEventListener("click", () => {
+
+$("kbToggle").addEventListener("click", (e) => {
+  e.preventDefault();
   screenKb = !screenKb;
   $("kbToggle").textContent = screenKb ? "Matikan keyboard layar" : "Aktifkan keyboard layar";
-  // iPhone membaca jenis keyboard saat kolom MENDAPAT fokus. Urutannya harus:
-  // lepas fokus -> ganti inputmode -> fokus lagi, semuanya langsung di dalam ketukan ini
-  // (jangan pakai setTimeout, iOS menolak memunculkan keyboard di luar ketukan).
-  const a = document.activeElement;
-  if(a && a !== document.body && a.blur) a.blur();
-  input.setAttribute("inputmode", screenKb ? "text" : "none");
-  void input.offsetWidth;
-  input.focus({preventScroll:true});
-  if(IS_IOS && screenKb) say("Keyboard layar aktif. Kalau belum muncul, ketuk kolom scan sekali.", "idle");
+  
+  applyKbMode();
+  
+  if (IS_IOS && screenKb) {
+    input.blur();
+    requestAnimationFrame(() => {
+      input.focus({preventScroll:true});
+    });
+    say("Keyboard layar aktif. Ketuk kotak scan sekali jika keyboard belum naik.", "idle");
+  } else {
+    input.blur();
+    setTimeout(() => focusInput(), 50);
+  }
 });
+
+input.addEventListener("touchstart", () => {
+  if (screenKb) {
+    input.removeAttribute("inputmode");
+  }
+}, {passive: true});
+
 document.addEventListener("click", e => {
-  if(!e.target.closest("button,input,select,#cam")) focusInput();
+  if(!e.target.closest("button,input,select,#cam")) {
+    if (!IS_IOS) focusInput();
+  }
 });
-window.addEventListener("load", () => focusInput());
+
+window.addEventListener("load", () => {
+  if (!IS_IOS) focusInput();
+});
 
 /* ---------- Suara ---------- */
 let ac;
