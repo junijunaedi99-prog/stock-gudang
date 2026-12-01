@@ -305,7 +305,8 @@
 
 <div class="tools">
     <button class="link" id="kbToggle">Aktifkan keyboard layar</button>
-    <button class="link" id="dlBackup" style="font-weight:700">Download Backup CSV</button>
+    <button class="link" id="resendAll" style="font-weight:700">Kirim Ulang Semua</button>
+    <button class="link" id="dlBackup">Download CSV</button>
     <span id="net"></span>
   </div>
 </div>
@@ -622,6 +623,8 @@ function newRak(){
   focusInput();
 }
 
+let historyLog = store.get(NS + "history", []);
+
 function finish(){
   if(!started() || !tx.items.length){ beep(false); say("Belum ada barang yang discan.", "err"); focusInput(); return; }
   const payload = {
@@ -635,7 +638,10 @@ function finish(){
   };
   const n = payload.items.length;
   const rk = new Set(payload.items.map(i => i.rak)).size;
+  
   queue.push(payload); store.set(NS + "queue", queue);
+  historyLog.push(payload); store.set(NS + "history", historyLog);
+  
   session.raks += rk; session.items += n; session.perBrand[payload.brand] += n;
   tx = blankTx(); saveDraft();
   render(payload, n, rk); renderFlow(); focusInput();
@@ -746,26 +752,54 @@ if("BarcodeDetector" in window && navigator.mediaDevices?.getUserMedia){
   $("camClose").addEventListener("click", stop);
 }
 
-/* ---------- Sedot & Download Backup CSV dari Memori Lokal ---------- */
-$("dlBackup").addEventListener("click", () => {
-  const q = store.get(NS + "queue", []);
-  const d = store.get(NS + "draft", null);
-  const rows = [["Waktu", "Jalur", "Brand", "Operator", "Rak", "Barcode", "Status"]];
+/* ---------- Kirim Ulang Semua Data & Download CSV ---------- */
+$("resendAll").addEventListener("click", () => {
+  const all = store.get(NS + "history", []);
+  const pending = store.get(NS + "queue", []);
+  
+  // Gabungkan semua batch unik dari history & queue
+  const map = new Map();
+  [...all, ...pending].forEach(b => { if(b && b.id) map.set(b.id, b); });
+  const merged = Array.from(map.values());
 
-  q.forEach(batch => {
+  if (!merged.length) {
+    say(`Belum ada riwayat transaksi di Jalur ${POS} untuk dikirim ulang.`, "warn");
+    return;
+  }
+
+  const totalItems = merged.reduce((acc, b) => acc + (b.items ? b.items.length : 0), 0);
+  if (!confirm(`Kirim ulang semua ${merged.length} batch (${totalItems} barang) dari riwayat Jalur ${POS} ke Google Sheets?`)) return;
+
+  queue = merged;
+  store.set(NS + "queue", queue);
+  updateQueue();
+  say(`Mengirim ulang ${merged.length} batch (${totalItems} barang) ke spreadsheet...`, "idle");
+  flush();
+});
+
+$("dlBackup").addEventListener("click", () => {
+  const all = store.get(NS + "history", []);
+  const pending = store.get(NS + "queue", []);
+  const d = store.get(NS + "draft", null);
+  const map = new Map();
+  [...all, ...pending].forEach(b => { if(b && b.id) map.set(b.id, b); });
+
+  const rows = [["Waktu", "Jalur", "Brand", "Operator", "Rak", "Barcode", "Status"]];
+  map.forEach(batch => {
+    const isPending = pending.some(p => p.id === batch.id);
     (batch.items || []).forEach(it => {
-      rows.push([it.ts || "", batch.pos || POS, batch.brand || "", batch.operator || "", it.rak || batch.rak || "", it.barang || "", "ANTREAN_BELUM_TERKIRIM"]);
+      rows.push([it.ts || "", batch.pos || POS, batch.brand || "", batch.operator || "", it.rak || batch.rak || "", it.barang || "", isPending ? "ANTREAN" : "TERKIRIM"]);
     });
   });
 
   if (d && Array.isArray(d.items)) {
     d.items.forEach(it => {
-      rows.push([it.ts || "", POS, d.brand || "", d.operator || "", it.rak || d.rak || "", it.barang || "", "DRAFT_BELUM_KLIK_KIRIM"]);
+      rows.push([it.ts || "", POS, d.brand || "", d.operator || "", it.rak || d.rak || "", it.barang || "", "DRAFT"]);
     });
   }
 
   if (rows.length === 1) {
-    alert(`Tidak ada data gantung di Jalur ${POS} (Antrean: 0, Draft: 0).`);
+    alert(`Belum ada data tersimpan di Jalur ${POS}.`);
     return;
   }
 
@@ -773,7 +807,7 @@ $("dlBackup").addEventListener("click", () => {
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `backup_so_jalur${POS}_${Date.now()}.csv`;
+  a.download = `riwayat_so_jalur${POS}_${Date.now()}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();
