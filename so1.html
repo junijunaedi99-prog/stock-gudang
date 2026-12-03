@@ -324,6 +324,7 @@
     <button class="link" id="kbToggle">Aktifkan keyboard layar</button>
     <span id="net"></span>
   </div>
+  </div>
 
 <div class="card">
   <div class="stat-label">Total di sesi ini (<span id="statPos">Jalur 1</span>)</div>
@@ -723,6 +724,10 @@ $("reset").addEventListener("click", () => {
 window.addEventListener("beforeunload", e => { if(tx.items.length){ e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- Kirim ke Google Sheets ---------- */
+// Tambahkan 2 variabel ini di atas fungsi flush()
+let lastKnownUserSheet = null;
+let lastKnownTotalSheet = null;
+
 async function flush(){
   if(sending || !queue.length) return;
   if(!SCRIPT_URL || SCRIPT_URL.startsWith("PASTE_")){
@@ -741,6 +746,11 @@ async function flush(){
       const data = await res.json();
       if(!data.ok) throw new Error(data.error || "ditolak server");
       queue.shift(); store.set(NS + "queue", queue); updateQueue();
+      if(typeof data.userSheet === "number"){
+        lastKnownUserSheet = data.userSheet;
+        lastKnownTotalSheet = data.totalSheet;
+        updateSheetBadge(data.userSheet, data.totalSheet);
+      }
     }catch(err){ break; }
   }
   sending = false;
@@ -806,7 +816,11 @@ async function checkSheetCount(){
     const op = encodeURIComponent(getOperator() || "");
     const res = await fetch(`${SCRIPT_URL}?user=${op}`);
     const data = await res.json();
-    if(data.ok) updateSheetBadge(data.userSheet, data.totalSheet);
+    if(data.ok){
+      lastKnownUserSheet = data.userSheet;
+      lastKnownTotalSheet = data.totalSheet;
+      updateSheetBadge(data.userSheet, data.totalSheet);
+    }
   }catch(e){
     if(el) el.textContent = "Gagal cek (coba lagi)";
   }
@@ -901,8 +915,8 @@ $("exportCsv").addEventListener("click", () => {
     });
   });
 
-  const csvContent = "\uFEFF" + lines.join("\r\n");
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+const csvContent = "\uFEFF" + lines.join("\r\n");
+  const blob = new Blob([csvContent], { type: "application/octet-stream" });
   const url = URL.createObjectURL(blob);
 
   const now = new Date();
