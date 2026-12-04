@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef3f2">
+<meta name="color-scheme" content="light dark">
+<title>Stock Opname #1</title>
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('portal-theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') {
+      t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<style>
+  :root{
+    --bg:#eef3f2; --bg-glow:rgba(217,119,6,0.14);
+    --card:#ffffff; --surface-2:#f3f7f6; --input-bg:#ffffff;
+    --ink:#0d2b2e; --muted:#5d7377; --line:#d9e4e2;
+    --accent:#b45309; --accent-2:#92400e; --accent-soft:#fef3c7; --accent-ink:#ffffff;
+    --hero-chip:rgba(255,255,255,.22);
+    /* warna soft per brand (terang) */
+    --b-exit-bg:#fde4e4;   --b-exit-bd:#f0b4b4;   --b-exit-tx:#9b1c1c;
+    --b-expand-bg:#dfeafd; --b-expand-bd:#b0cbf5; --b-expand-tx:#1e40af;
+    --b-kids-bg:#ece4fb;   --b-kids-bd:#cbb9f0;   --b-kids-tx:#5b21b6;
+    --red:#b3261e; --red-soft:#fbe9e7;
+    --amber:#8a5a00; --amber-soft:#fff3d6;
+    --green:#166534; --green-soft:#dcfce7;
+    --shadow:0 1px 2px rgba(13,43,46,.06), 0 12px 32px rgba(13,43,46,.08);
+  }
+  :root[data-theme="dark"]{
+    --bg:#0a1416; --bg-glow:rgba(245,158,11,0.1);
+    --card:#111f22; --surface-2:#0d1a1c; --input-bg:#0b1618;
+    --ink:#e7f2f3; --muted:#8aa3a7; --line:#223639;
+    --accent:#f59e0b; --accent-2:#d97706; --accent-soft:#332208; --accent-ink:#04191c;
+    --hero-chip:rgba(4,25,28,.18);
+    /* warna soft per brand (gelap) */
+    --b-exit-bg:#3a1c1f;   --b-exit-bd:#6b3036;   --b-exit-tx:#ffb8b8;
+    --b-expand-bg:#1b2a4a; --b-expand-bd:#34508a; --b-expand-tx:#adc7ff;
+    --b-kids-bg:#2a2045;   --b-kids-bd:#4d3d85;   --b-kids-tx:#d0bdff;
+    --red:#ff9189; --red-soft:#3a1816;
+    --amber:#f2c55c; --amber-soft:#33270a;
+    --green:#86efac; --green-soft:#143321;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.4);
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    min-height:100vh;
+    background:radial-gradient(900px 440px at 50% -140px, var(--bg-glow), transparent 70%), var(--bg);
+    color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    padding:max(16px,env(safe-area-inset-top)) 16px max(36px,env(safe-area-inset-bottom));
+    display:flex; flex-direction:column; align-items:center; gap:16px;
+    transition:background-color .25s ease, color .25s ease;
+  }
+
+  /* ---------- Bar atas ---------- */
+  .topbar{width:100%; max-width:600px; display:flex; align-items:center; justify-content:space-between; gap:12px}
+  .back{
+    display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 16px 0 10px;
+    border-radius:14px; border:1px solid var(--line); background:var(--card); color:var(--ink);
+    text-decoration:none; font-weight:700; font-size:15px; box-shadow:var(--shadow);
+    -webkit-tap-highlight-color:transparent; transition:border-color .15s ease, transform .15s ease;
+  }
+  .back svg{width:20px; height:20px; color:var(--accent)}
+  .back:hover{border-color:var(--accent)}
+  .back:active{transform:scale(.96)}
+  .pos-pill{
+    padding:8px 14px; border-radius:999px; background:var(--accent-soft); color:var(--accent);
+    font-weight:800; font-size:13px; letter-spacing:.03em;
+  }
+  .theme-toggle{
+    width:44px; height:44px; border-radius:14px; border:1px solid var(--line);
+    background:var(--card); color:var(--ink); display:grid; place-items:center; cursor:pointer;
+    box-shadow:var(--shadow); -webkit-tap-highlight-color:transparent;
+    transition:border-color .15s ease, transform .15s ease;
+  }
+  .theme-toggle:hover{border-color:var(--accent)}
+  .theme-toggle:active{transform:scale(.94)}
+  .theme-toggle svg{width:21px; height:21px}
+  .theme-toggle .i-sun{display:none}
+  :root[data-theme="dark"] .theme-toggle .i-moon{display:none}
+  :root[data-theme="dark"] .theme-toggle .i-sun{display:block}
+
+  /* ---------- Kartu ---------- */
+  .card{
+    width:100%; max-width:600px; background:var(--card); border:1px solid var(--line);
+    border-radius:26px; padding:24px; box-shadow:var(--shadow);
+    transition:background-color .25s ease, border-color .25s ease;
+  }
+
+  /* ---------- Header modul ---------- */
+  .hero{
+    position:relative; overflow:hidden; display:flex; align-items:center; gap:16px;
+    margin:-24px -24px 8px; padding:24px;
+    border-radius:25px 25px 0 0;
+    background:linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+    color:var(--accent-ink);
+  }
+  .hero::after{
+    content:""; position:absolute; top:0; bottom:0; right:-8px; width:52%; pointer-events:none;
+    background:repeating-linear-gradient(90deg,
+      currentColor 0 3px, transparent 3px 7px, currentColor 7px 8px, transparent 8px 13px,
+      currentColor 13px 18px, transparent 18px 21px, currentColor 21px 22px, transparent 22px 28px);
+    opacity:.14;
+    -webkit-mask-image:linear-gradient(90deg, transparent, #000 75%);
+    mask-image:linear-gradient(90deg, transparent, #000 75%);
+  }
+  .hero > *{position:relative; z-index:1}
+  .hero-icon{
+    flex:none; width:58px; height:58px; border-radius:18px; background:var(--hero-chip);
+    display:grid; place-items:center; font-size:26px; font-weight:900;
+  }
+  .hero-text{min-width:0}
+  h1{margin:0; font-size:clamp(24px,6.4vw,30px); font-weight:800; letter-spacing:-.03em; line-height:1.05}
+  .sub{margin:6px 0 0; font-size:14px; line-height:1.4; opacity:.9}
+
+  /* ---------- Form ---------- */
+  label,.lbl{display:block; font-weight:700; font-size:13px; letter-spacing:.02em; color:var(--muted); margin:18px 0 8px}
+  select,input[type=text]{
+    width:100%; font-size:18px; padding:15px 18px; border:1.5px solid var(--line);
+    border-radius:16px; background:var(--input-bg); color:var(--ink); outline:none; font-family:inherit;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  input[type=text]::placeholder{color:var(--muted); font-weight:500}
+  select:focus,input[type=text]:focus{border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft)}
+  select:disabled,input[type=text]:disabled{background:var(--surface-2); color:var(--muted)}
+  #operatorManual{margin-top:10px}
+
+  /* Dropdown brand: warna soft berubah sesuai pilihan */
+  #brand{font-weight:700}
+  #brand[data-brand="EXIT"]{background:var(--b-exit-bg); border-color:var(--b-exit-bd); color:var(--b-exit-tx)}
+  #brand[data-brand="EXPAND"]{background:var(--b-expand-bg); border-color:var(--b-expand-bd); color:var(--b-expand-tx)}
+  #brand[data-brand="EXITKIDS"]{background:var(--b-kids-bg); border-color:var(--b-kids-bd); color:var(--b-kids-tx)}
+  #brand:disabled{opacity:1; -webkit-text-fill-color:currentColor; cursor:not-allowed}
+  button:focus-visible,a:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
+
+  /* ---------- Alur scan (2 Langkah: Rak & Barang) ---------- */
+  .steps{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:6px}
+  .step{
+    position:relative; border:1.5px solid var(--line); border-radius:16px; padding:14px 12px; min-height:76px;
+    background:var(--surface-2); overflow:hidden;
+    transition:border-color .2s ease, background-color .2s ease, box-shadow .2s ease;
+  }
+  .step b{display:block; font-size:12px; color:var(--muted); letter-spacing:.02em; padding-right:22px}
+  .step span{display:block; margin-top:6px; font-size:16px; font-weight:800; word-break:break-all}
+  .step.active{border-color:var(--accent); background:var(--card); box-shadow:0 0 0 4px var(--accent-soft)}
+  .step.active b{color:var(--accent)}
+  .step.done{background:var(--accent-soft); border-color:transparent}
+  .step.done::after{
+    content:"\2713"; position:absolute; top:10px; right:10px; width:20px; height:20px; border-radius:50%;
+    background:var(--accent); color:var(--accent-ink); font-size:12px; font-weight:800;
+    display:grid; place-items:center;
+  }
+
+  .items{margin-top:12px; font-size:13.5px; color:var(--muted); font-family:ui-monospace,Menlo,Consolas,monospace}
+  .items div{padding:4px 0; border-bottom:1px dashed var(--line); word-break:break-all}
+  .items div:first-child{color:var(--ink); font-weight:700}
+
+  /* ---------- Panel scan ---------- */
+  .scan-panel{margin-top:18px; padding:16px; border-radius:22px; background:var(--accent-soft)}
+  .scan-panel label{
+    display:flex; align-items:center; gap:8px; margin:0 0 10px; color:var(--accent); font-size:13px; font-weight:800;
+  }
+  .scan-panel label::before{
+    content:""; flex:none; width:20px; height:20px; background:currentColor;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14M21 5v14'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14M21 5v14'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+  .scan-panel input[type=text]{background:var(--card); font-size:21px; font-weight:600; padding:18px; border-color:transparent}
+  .scan-panel input[type=text]:focus{border-color:var(--accent)}
+  .scan-panel .row{margin-top:12px}
+
+  /* ---------- Tombol ---------- */
+  .row{display:flex; gap:10px; margin-top:12px}
+  .btn{
+    flex:1; font:inherit; font-weight:800; font-size:17px;
+    padding:16px 14px; border:1.5px solid transparent; border-radius:16px;
+    background:var(--accent); color:var(--accent-ink); cursor:pointer;
+    transition:transform .12s ease, opacity .15s ease, border-color .15s ease, background-color .15s ease;
+    -webkit-tap-highlight-color:transparent;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  }
+  #save{box-shadow:0 8px 18px -8px var(--accent)}
+  .btn:hover:not(:disabled){filter:brightness(1.06)}
+  .btn:active:not(:disabled){transform:scale(.98)}
+  .btn:disabled{opacity:.4; cursor:not-allowed; box-shadow:none}
+  .btn.dark{background:var(--ink); color:var(--card)}
+  .btn.alt{background:transparent; color:var(--accent); border-color:var(--line); font-size:15px; padding:14px 12px}
+  .btn.alt:hover:not(:disabled){background:var(--accent-soft); border-color:var(--accent); filter:none}
+  .btn.backup{background:var(--green-soft); color:var(--green); border-color:transparent; font-size:15px; padding:14px 12px}
+  .btn.backup:hover:not(:disabled){filter:brightness(.97)}
+
+  /* ---------- Status ---------- */
+  .status{
+    display:flex; align-items:flex-start; gap:12px;
+    margin-top:16px; padding:16px 18px; border-radius:18px; font-size:17px; line-height:1.4;
+    background:var(--accent-soft); color:var(--ink); min-height:58px; overflow-wrap:anywhere;
+    transition:background-color .2s ease, color .2s ease;
+  }
+  .status::before{
+    content:"\2713"; flex:none; width:26px; height:26px; margin-top:-1px; border-radius:50%;
+    display:grid; place-items:center; font-size:14px; font-weight:800;
+    background:var(--accent); color:var(--accent-ink);
+  }
+  .status.err{background:var(--red-soft); color:var(--red)}
+  .status.err::before{content:"!"; background:var(--red); color:var(--card)}
+  .status.warn{background:var(--amber-soft); color:var(--amber)}
+  .status.warn::before{content:"!"; background:var(--amber); color:var(--card)}
+  .status.idle{background:var(--surface-2); color:var(--muted)}
+  .status.idle::before{content:"i"; background:var(--muted); color:var(--card)}
+
+  .tools{display:flex; justify-content:space-between; align-items:center; margin-top:14px; font-size:14px; color:var(--muted)}
+  .link{background:none; border:0; padding:6px 0; font:inherit; color:var(--accent); text-decoration:underline; cursor:pointer}
+  #net{display:inline-flex; align-items:center; gap:7px; font-weight:600}
+  #net::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--muted)}
+  #net[data-s="on"]::before{background:#2fb35a}
+  #net[data-s="off"]::before{background:var(--red)}
+
+  /* ---------- Ringkasan sesi ---------- */
+  .stat-label{color:var(--muted); font-size:14px; font-weight:700}
+  .stats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0 14px}
+  .stat{background:var(--accent-soft); border-radius:18px; padding:14px 16px}
+  .stat span{display:block; font-size:40px; font-weight:800; line-height:1; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
+  .stat small{display:block; margin-top:8px; font-size:13px; font-weight:600; color:var(--muted)}
+  .perbrand{display:flex; gap:8px; flex-wrap:wrap; margin:0 0 4px}
+  .perbrand div{
+    display:flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px;
+    border:1px solid var(--line); background:var(--surface-2); font-size:13px; font-weight:700; color:var(--muted);
+  }
+  .perbrand b{font-size:15px; color:var(--ink)}
+  hr{border:0; border-top:1px solid var(--line); margin:14px 0 16px}
+  h2{margin:0 0 8px; font-size:17px; letter-spacing:-.01em}
+  .last{color:var(--muted); font-size:14.5px; overflow-wrap:anywhere; line-height:1.45; padding:12px 14px; border-radius:14px; background:var(--surface-2)}
+  .queue{margin-top:10px; font-size:14px; color:var(--amber); font-weight:600}
+  .backup-info{margin-top:8px; font-size:12.5px; color:var(--muted)}
+
+  footer{margin-top:4px; text-align:center; font-size:13px; color:var(--muted)}
+
+  /* ---------- Kamera ---------- */
+  #cam{position:fixed; inset:0; background:#000; z-index:10; display:none; flex-direction:column}
+  #cam.on{display:flex}
+  #cam video{flex:1; width:100%; object-fit:cover}
+  #cam button{margin:16px; padding:16px; font:inherit; font-weight:800; font-size:18px; border:0; border-radius:16px; background:#fff; color:#0d2b2e}
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{transition:none !important; animation:none !important}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="back" href="index.html" aria-label="Kembali ke portal opname">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+    KEMBALI
+  </a>
+  <span class="pos-pill" id="posBadge">JALUR 1</span>
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="Ganti ke mode malam" title="Ganti tema">
+    <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+  </button>
+</div>
+
+<div class="card">
+  <header class="hero">
+    <span class="hero-icon" id="heroNum">1</span>
+    <div class="hero-text">
+      <h1 id="heroTitle">Stock Opname #1</h1>
+      <p class="sub">Pilih user, pilih brand, scan rak, lalu scan barang</p>
+    </div>
+  </header>
+
+  <label for="operator">User</label>
+  <select id="operator"></select>
+  <input id="operatorManual" type="text" placeholder="Ketik nama lengkap" maxlength="40" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" hidden>
+
+  <label for="brand">Brand</label>
+  <select id="brand"></select>
+
+  <div class="lbl">Alur scan</div>
+  <div class="steps" id="steps"></div>
+  <div class="items" id="items"></div>
+
+  <div class="scan-panel">
+    <label for="barcode" id="scanLabel">SCAN BARCODE RAK</label>
+    <input id="barcode" type="text" placeholder="Scan rak di sini" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+
+    <div class="row">
+      <button class="btn" id="save">Simpan scan</button>
+      <button class="btn alt" id="camBtn" hidden>Kamera</button>
+    </div>
+  </div>
+  <div class="row">
+    <button class="btn dark" id="finish" disabled>Kirim Data</button>
+    <button class="btn" id="newrak" disabled>Pindah Rak</button>
+  </div>
+  <div class="row">
+    <button class="btn alt" id="undo" disabled>Undo</button>
+    <button class="btn alt" id="reset" disabled>Hapus Data</button>
+  </div>
+
+  <div class="status idle" id="status" role="status" aria-live="polite">Pilih user & brand, lalu scan barcode rak.</div>
+
+<!-- Banner Status Sinkronisasi Sheet (Lebih Besar & Jelas) -->
+  <div id="sheetBanner" style="margin-top:12px; padding:12px 16px; border-radius:16px; background:var(--surface-2); border:1.5px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:10px;">
+    <div style="min-width:0;">
+      <div style="font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.03em;">Masuk ke Spreadsheet Hari Ini</div>
+      <div id="sheetCount" style="font-size:17px; font-weight:800; color:var(--ink); margin-top:2px;">Memeriksa data...</div>
+    </div>
+    <button type="button" id="refreshSheetBtn" style="flex:none; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--accent); font:inherit; font-size:13px; font-weight:800; cursor:pointer;">
+      Cek Ulang
+    </button>
+  </div>
+  
+  <div class="tools">
+    <button class="link" id="kbToggle">Aktifkan keyboard layar</button>
+    <span id="net"></span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="stat-label">Total di sesi ini (<span id="statPos">Jalur 1</span>)</div>
+  <div class="stats">
+    <div class="stat"><span id="total">0</span><small>rak selesai</small></div>
+    <div class="stat"><span id="totalItems">0</span><small>barang</small></div>
+  </div>
+  <div class="perbrand" id="perbrand"></div>
+  <hr>
+  <h2>Transaksi terakhir</h2>
+  <div class="last" id="last">Belum ada scan.</div>
+  <div class="queue" id="queue"></div>
+
+  <!-- Bagian Backup Lokal (CSV/Excel) -->
+  <div class="row" style="margin-top:16px">
+    <button class="btn backup" id="exportCsv" disabled>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download Backup (CSV)
+    </button>
+    <button class="btn alt" id="clearHistory" style="flex:0 0 auto; padding:14px 16px" disabled>Hapus Backup</button>
+  </div>
+  <div class="backup-info" id="backupInfo">Belum ada data backup lokal tersimpan di perangkat ini.</div>
+</div>
+
+<div id="cam">
+  <video id="video" playsinline muted></video>
+  <button id="camClose">Tutup kamera</button>
+</div>
+
+<script>
+/* ============ PENGATURAN JALUR 7 (isi URL Apps Script & daftar user di sini) ============ */
+const CONFIG = {
+  POS: "7",
+  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbx5LY-7O5MjweiXshl8InfVeyEQDPIYfqGnbqAjWS6MssHmwsWdEpVbJgM1VJoy-GNRXQ/exec",
+  OPERATORS: ["FITRI", "AFA", "SORAYA", "DEWI", "AISYAH",],
+  BRANDS: ["EXIT", "EXPAND", "EXITKIDS"],
+  NEW_RAK_CODE: "RAKBARU",
+  RAK_PATTERN: "^(R|P|RC|YP|SP|YL|BS)[0-9A-Z_-]+",
+  FINISH_CODE: "SELESAI"
+};
+/* ========================================================================== */
+
+const $ = id => document.getElementById(id);
+
+const POS = CONFIG.POS;
+const SCRIPT_URL = CONFIG.SCRIPT_URL;
+const NS = `so_pos${POS}_`; // Namespace terpisah per jalur
+
+document.title = `Stock Opname #${POS}`;
+$("posBadge").textContent = `JALUR ${POS}`;
+$("heroNum").textContent = POS;
+$("heroTitle").textContent = `Stock Opname #${POS}`;
+$("statPos").textContent = `Jalur ${POS}`;
+
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v===null? d : JSON.parse(v) }catch(e){ return d } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k) }catch(e){} }
+};
+
+let brand = store.get(NS + "brand", "");
+let queue = store.get(NS + "queue", []);
+let historyLog = store.get(NS + "history", []); // Penyimpanan permanen sementara untuk backup CSV
+let session = { raks:0, items:0, perBrand:{} };
+let sending = false;
+const blankTx = () => ({ brand:"", operator:"", rak:"", items:[] });
+let tx = store.get(NS + "draft", null) || blankTx();
+tx.items.forEach(it => { if(!it.rak) it.rak = tx.rak; });
+
+// Hitung ulang ringkasan dari historyLog saat halaman dimuat
+function recalcSessionFromHistory(){
+  session.raks = 0;
+  session.items = 0;
+  CONFIG.BRANDS.forEach(b => session.perBrand[b] = 0);
+  historyLog.forEach(p => {
+    const rk = new Set(p.items.map(i => i.rak)).size;
+    session.raks += rk;
+    session.items += p.items.length;
+    if(session.perBrand[p.brand] !== undefined) session.perBrand[p.brand] += p.items.length;
+  });
+}
+
+// Fase: 0 = Scan Rak, 1 = Scan Barang
+const phase = () => !tx.rak ? 0 : 1;
+const started = () => Boolean(tx.rak || tx.items.length);
+const saveDraft = () => {
+  started() ? store.set(NS + "draft", tx) : store.del(NS + "draft");
+  updateBackupUI();
+};
+const isRakCode = code => Boolean(CONFIG.RAK_PATTERN && new RegExp(CONFIG.RAK_PATTERN, "i").test(code));
+
+/* ---------- User (pilih dari daftar / ketik manual) ---------- */
+const opSel = $("operator");
+const manualInput = $("operatorManual");
+const MANUAL = "__manual__";
+const NAME_OK = /^\p{L}[\p{L} .,'’]{1,39}$/u;
+opSel.add(new Option("— Pilih user —", ""));
+CONFIG.OPERATORS.forEach(o => opSel.add(new Option(o, o)));
+opSel.add(new Option("Nama lain (ketik sendiri)…", MANUAL));
+const cleanName = v => v.trim().replace(/\s+/g, " ");
+function getOperator(){
+  if(opSel.value === MANUAL){ const v = cleanName(manualInput.value); return NAME_OK.test(v) ? v : ""; }
+  return opSel.value;
+}
+function setOperator(name){
+  if(name && !CONFIG.OPERATORS.includes(name)){ opSel.value = MANUAL; manualInput.value = name; }
+  else { opSel.value = name || ""; }
+  manualInput.hidden = opSel.value !== MANUAL;
+}
+setOperator(store.get(NS + "operator", ""));
+opSel.addEventListener("change", () => {
+  manualInput.hidden = opSel.value !== MANUAL;
+  store.set(NS + "operator", getOperator());
+  if(opSel.value === MANUAL) manualInput.focus(); else focusInput();
+});
+manualInput.addEventListener("input", () => store.set(NS + "operator", getOperator()));
+manualInput.addEventListener("keydown", e => {
+  if(e.key !== "Enter") return;
+  e.preventDefault();
+  const v = cleanName(manualInput.value);
+  if(v && !NAME_OK.test(v)){
+    manualInput.value = ""; store.set(NS + "operator", "");
+    beep(false); say(`"${v}" bukan nama. Kolom ini untuk nama user, bukan barcode. Ketik nama lalu scan ulang.`, "err");
+  }
+  manualInput.blur(); focusInput();
+});
+
+/* ---------- Brand ---------- */
+const brandSel = $("brand");
+brandSel.add(new Option("— Pilih brand —", ""));
+CONFIG.BRANDS.forEach(b => { brandSel.add(new Option(b, b)); session.perBrand[b] = 0; });
+brandSel.addEventListener("change", () => { setBrand(brandSel.value); focusInput(); });
+function setBrand(b){
+  brand = b; store.set(NS + "brand", b);
+  brandSel.value = b;
+  brandSel.dataset.brand = b;
+}
+if(started()){ brand = tx.brand; setOperator(tx.operator); }
+setBrand(CONFIG.BRANDS.includes(brand) ? brand : "");
+
+/* ---------- Fokus & keyboard layar (Support iOS & Android) ---------- */
+const input = $("barcode");
+let screenKb = false;
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+function applyKbMode() {
+  if (screenKb) {
+    input.removeAttribute("inputmode");
+    input.readOnly = false;
+  } else {
+    input.setAttribute("inputmode", "none");
+  }
+}
+applyKbMode();
+
+function focusInput(){
+  if(document.activeElement === manualInput) return;
+  input.focus({preventScroll:true});
+}
+
+$("kbToggle").addEventListener("click", (e) => {
+  e.preventDefault();
+  screenKb = !screenKb;
+  $("kbToggle").textContent = screenKb ? "Matikan keyboard layar" : "Aktifkan keyboard layar";
+  
+  applyKbMode();
+  
+  if (IS_IOS && screenKb) {
+    input.blur();
+    requestAnimationFrame(() => {
+      input.focus({preventScroll:true});
+    });
+    say("Keyboard layar aktif. Ketuk kotak scan sekali jika keyboard belum naik.", "idle");
+  } else {
+    input.blur();
+    setTimeout(() => focusInput(), 50);
+  }
+});
+
+input.addEventListener("touchstart", () => {
+  if (screenKb) {
+    input.removeAttribute("inputmode");
+  }
+}, {passive: true});
+
+document.addEventListener("click", e => {
+  if(!e.target.closest("button,input,select,#cam")) {
+    if (!IS_IOS) focusInput();
+  }
+});
+
+window.addEventListener("load", () => {
+  if (!IS_IOS) focusInput();
+});
+
+/* ---------- Suara ---------- */
+let ac;
+function beep(ok){
+  try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state === "suspended") ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    o.frequency.value = ok ? 1100 : 280; g.gain.value = .12;
+    o.start(); o.stop(ac.currentTime + (ok ? .09 : .35));
+  }catch(e){}
+  if(!ok && navigator.vibrate) navigator.vibrate(200);
+}
+function say(msg, type){
+  const s = $("status");
+  s.textContent = msg;
+  s.className = "status" + (type ? " "+type : "");
+}
+function fmt(d){
+  const p = n => String(n).padStart(2,"0");
+  return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/* ---------- Tampilan alur (2 Langkah) ---------- */
+function renderFlow(){
+  const ph = phase(), n = tx.items.length;
+  const last = n ? tx.items[n-1] : null;
+  const raks = [];
+  tx.items.forEach(i => {
+    let g = raks.find(x => x.rak === i.rak);
+    if(!g){ g = { rak:i.rak, n:0 }; raks.push(g); }
+    g.n++;
+  });
+  const boxes = [
+    ["1. RAK", (ph === 0 && n) ? "scan rak baru" : (tx.rak || "-"), ph > 0, ph === 0],
+    ["2. BARANG", n ? n + " item" : "-", n > 0, ph === 1]
+  ];
+  $("steps").innerHTML = "";
+  boxes.forEach(([t, v, done, active]) => {
+    const d = document.createElement("div");
+    d.className = "step" + (active ? " active" : done ? " done" : "");
+    const b = document.createElement("b"); b.textContent = t;
+    const s = document.createElement("span"); s.textContent = v;
+    d.append(b, s); $("steps").appendChild(d);
+  });
+
+  const box = $("items"); box.innerHTML = "";
+  if(raks.length){
+    const sm = document.createElement("div");
+    sm.textContent = "Rak: " + raks.map(g => `${g.rak} (${g.n})`).join(" · ");
+    box.appendChild(sm);
+  }
+  tx.items.slice(-5).reverse().forEach((it, i) => {
+    const d = document.createElement("div");
+    d.textContent = `#${n - i}  ${it.rak} › ${it.barang}`;
+    box.appendChild(d);
+  });
+
+  $("scanLabel").textContent = ph === 0
+    ? (n ? "SCAN BARCODE RAK BARU" : "SCAN BARCODE RAK")
+    : `SCAN BARCODE BARANG (#${n+1})`;
+  input.placeholder = ph === 0 ? "Scan rak di sini" : "Scan barang di sini";
+
+  const locked = started();
+  opSel.disabled = locked; manualInput.disabled = locked;
+  brandSel.disabled = locked;
+  $("finish").disabled = n === 0;
+  $("newrak").disabled = !(ph === 1 && last && last.rak === tx.rak);
+  $("undo").disabled = !locked;
+  $("reset").disabled = !locked;
+}
+
+/* ---------- Proses tiap scan ---------- */
+function handleScan(){
+  const code = input.value.trim();
+  if(!code){ beep(false); say("Barcode kosong.", "err"); focusInput(); return; }
+  input.value = "";
+
+  const up = code.toUpperCase();
+  if(up === CONFIG.FINISH_CODE.toUpperCase()){ finish(); return; }
+  if(up === CONFIG.NEW_RAK_CODE.toUpperCase()){ newRak(); return; }
+
+  const ph = phase();
+
+  // FASE 0: Scan Rak
+  if(ph === 0){
+    if(!getOperator()){
+      beep(false);
+      if(opSel.value === MANUAL){ say("Nama manual belum diisi atau tidak valid. Ketik nama user (huruf saja).", "err"); manualInput.focus(); }
+      else { say("Pilih user dulu di bagian atas.", "err"); focusInput(); }
+      return;
+    }
+    if(!brand){
+      beep(false); say("Pilih brand dulu (EXIT / EXPAND / EXITKIDS).", "err");
+      focusInput();
+      return;
+    }
+    if(CONFIG.RAK_PATTERN && !isRakCode(code)){
+      beep(false); say(`Format barcode rak salah (${code})! Scan barcode RAK dulu.`, "err");
+      focusInput();
+      return;
+    }
+    if(!started()){
+      tx = blankTx();
+      tx.brand = brand;
+      tx.operator = getOperator();
+    }
+    tx.rak = code; saveDraft(); renderFlow(); focusInput();
+    beep(true);
+    say(tx.items.length
+      ? `RAK BARU OK: ${code}. Lanjut scan BARANG.`
+      : `RAK OK: ${code}. Scan BARANG sebanyak yang ada, lalu pilih KIRIM DATA.`);
+    return;
+  }
+
+  // FASE 1: Scan Barang (atau otomatis pindah rak jika discan barcode rak baru)
+  if(isRakCode(code)){
+    if(code.toUpperCase() === tx.rak.toUpperCase()){
+      beep(false); say(`Kamu sudah berada di rak ${tx.rak}. Lanjut scan BARANG.`, "warn"); focusInput(); return;
+    }
+    const hasItemsInCurrentRak = tx.items.some(i => i.rak === tx.rak);
+    if(!hasItemsInCurrentRak){
+      beep(false); say(`Rak ${tx.rak} masih kosong! Scan minimal 1 barang dulu sebelum pindah ke ${code}.`, "err"); focusInput(); return;
+    }
+    tx.rak = code; saveDraft(); renderFlow(); focusInput();
+    beep(true); say(`PINDAH RAK OK: ${code}. Lanjut scan BARANG.`);
+    return;
+  }
+
+  tx.items.push({ rak: tx.rak, barang: code, ts: fmt(new Date()) });
+  saveDraft(); renderFlow(); focusInput();
+  beep(true); say(`BARANG #${tx.items.length} (${tx.rak}): ${code}`);
+}
+
+function newRak(){
+  const last = tx.items[tx.items.length-1];
+  if(phase() === 0){ beep(false); say("Rak sedang menunggu discan.", "err"); focusInput(); return; }
+  if(!last || last.rak !== tx.rak){ beep(false); say("Scan minimal 1 barang di rak ini dulu.", "err"); focusInput(); return; }
+  const prev = tx.rak;
+  tx.rak = ""; saveDraft(); renderFlow(); beep(true);
+  say(`Ganti rak (sebelumnya ${prev}). Scan barcode RAK baru.`);
+  focusInput();
+}
+
+function finish(){
+  if(!started() || !tx.items.length){ beep(false); say("Belum ada barang yang discan.", "err"); focusInput(); return; }
+  const payload = {
+    type: "opname",
+    pos: POS,
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+    brand: tx.brand,
+    operator: tx.operator,
+    rak: tx.rak || tx.items[tx.items.length-1].rak,
+    items: tx.items
+  };
+  const n = payload.items.length;
+  const rk = new Set(payload.items.map(i => i.rak)).size;
+  
+  // Masukkan ke antrean kirim DAN simpan ke riwayat backup lokal
+  queue.push(payload); store.set(NS + "queue", queue);
+  historyLog.push(payload); store.set(NS + "history", historyLog);
+
+  session.raks += rk; session.items += n; session.perBrand[payload.brand] += n;
+  tx = blankTx(); saveDraft();
+  render(payload, n, rk); renderFlow(); focusInput();
+  beep(true); say(`BERHASIL DISIMPAN: ${rk} rak | ${n} barang. Scan rak berikutnya.`);
+  flush();
+}
+
+$("finish").addEventListener("click", finish);
+$("newrak").addEventListener("click", newRak);
+$("save").addEventListener("click", handleScan);
+input.addEventListener("keydown", e => { if(e.key==="Enter"){ e.preventDefault(); handleScan(); } });
+
+$("undo").addEventListener("click", () => {
+  const last = tx.items[tx.items.length-1];
+  if(tx.rak){
+    if(last && last.rak === tx.rak){
+      tx.items.pop();
+      say(`Barang terakhir dihapus: ${last.barang}`, "warn");
+    } else {
+      say(`Rak dihapus: ${tx.rak}. Scan RAK lagi.`, "warn");
+      tx.rak = "";
+      if(!tx.items.length) tx = blankTx();
+    }
+  } else if(last){
+    tx.rak = last.rak;
+    say(`Kembali ke rak ${last.rak}.`, "warn");
+  } else {
+    tx = blankTx();
+  }
+  beep(false); saveDraft(); renderFlow(); focusInput();
+});
+
+$("reset").addEventListener("click", () => {
+  const n = tx.items.length;
+  if(n && !confirm(`Batalkan sesi opname ini? ${n} barang yang sudah discan akan dibuang.`)) { focusInput(); return; }
+  tx = blankTx(); saveDraft(); renderFlow(); beep(false);
+  say("Data dibatalkan. Scan rak baru.", "warn"); focusInput();
+});
+
+window.addEventListener("beforeunload", e => { if(tx.items.length){ e.preventDefault(); e.returnValue = ""; } });
+
+/* ---------- Kirim ke Google Sheets ---------- */
+// Tambahkan 2 variabel ini di atas fungsi flush()
+let lastKnownUserSheet = null;
+let lastKnownTotalSheet = null;
+
+async function flush(){
+  if(sending || !queue.length) return;
+  if(!SCRIPT_URL || SCRIPT_URL.startsWith("PASTE_")){
+    say(`SCRIPT_URL untuk Jalur ${POS} belum diisi di so${POS}.html.`, "err");
+    updateQueue();
+    return;
+  }
+  sending = true;
+  while(queue.length){
+    try{
+      const res = await fetch(SCRIPT_URL, { 
+        method: "POST", 
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(queue[0]) 
+      });
+      const data = await res.json();
+      if(!data.ok) throw new Error(data.error || "ditolak server");
+      queue.shift(); store.set(NS + "queue", queue); updateQueue();
+      if(typeof data.userSheet === "number"){
+        lastKnownUserSheet = data.userSheet;
+        lastKnownTotalSheet = data.totalSheet;
+        updateSheetBadge(data.userSheet, data.totalSheet);
+      }
+    }catch(err){ break; }
+  }
+  sending = false;
+  updateQueue();
+}
+setInterval(flush, 8000);
+window.addEventListener("online", flush);
+
+function updateQueue(){
+  $("queue").textContent = queue.length ? `${queue.length} batch menunggu terkirim ke spreadsheet (dicoba ulang otomatis)` : "";
+  $("net").textContent = navigator.onLine ? "Online" : "Offline";
+  updateBackupUI();
+}
+window.addEventListener("offline", updateQueue);
+
+function updateSheetBadge(userCount, totalCount){
+  const el = $("sheetCount");
+  const banner = $("sheetBanner");
+  if(!el || !banner) return;
+
+  const op = getOperator();
+  if(op && typeof userCount === "number"){
+    // Hitung total scan user ini di sesi HP (termasuk yang masih antre)
+    const hpUserItems = historyLog
+      .filter(b => b.operator.toUpperCase() === op.toUpperCase())
+      .reduce((acc, b) => acc + b.items.length, 0);
+
+    const selisih = hpUserItems - userCount;
+
+    if(selisih <= 0 && userCount > 0){
+      // KLOP 100% -> Kotak Hijau
+      banner.style.background = "var(--green-soft)";
+      banner.style.borderColor = "transparent";
+      el.style.color = "var(--green)";
+      el.textContent = `${op}: ${userCount.toLocaleString("id-ID")} pcs (AMAN ✓)`;
+    } else if(selisih > 0){
+      // ADA YANG BELUM MASUK -> Kotak Kuning/Amber
+      banner.style.background = "var(--amber-soft)";
+      banner.style.borderColor = "var(--amber)";
+      el.style.color = "var(--amber)";
+      el.textContent = `${op}: ${userCount.toLocaleString("id-ID")} / ${hpUserItems.toLocaleString("id-ID")} pcs (Kurang ${selisih})`;
+    } else {
+      // Masih 0
+      banner.style.background = "var(--surface-2)";
+      banner.style.borderColor = "var(--line)";
+      el.style.color = "var(--ink)";
+      el.textContent = `${op}: 0 pcs`;
+    }
+    banner.title = `Total seluruh Jalur ${POS} hari ini: ${(totalCount || 0).toLocaleString("id-ID")} pcs`;
+  } else if(typeof totalCount === "number"){
+    banner.style.background = "var(--surface-2)";
+    banner.style.borderColor = "var(--line)";
+    el.style.color = "var(--ink)";
+    el.textContent = `Total Jalur ${POS}: ${totalCount.toLocaleString("id-ID")} pcs`;
+  }
+}
+
+async function checkSheetCount(){
+  if(!navigator.onLine || !SCRIPT_URL || SCRIPT_URL.startsWith("PASTE_")) return;
+  const el = $("sheetCount");
+  if(el) el.textContent = "Mengecek spreadsheet...";
+  try{
+    const op = encodeURIComponent(getOperator() || "");
+    const res = await fetch(`${SCRIPT_URL}?user=${op}`);
+    const data = await res.json();
+    if(data.ok){
+      lastKnownUserSheet = data.userSheet;
+      lastKnownTotalSheet = data.totalSheet;
+      updateSheetBadge(data.userSheet, data.totalSheet);
+    }
+  }catch(e){
+    if(el) el.textContent = "Gagal cek (coba lagi)";
+  }
+}
+
+$("refreshSheetBtn").addEventListener("click", () => {
+  checkSheetCount();
+  focusInput();
+});
+opSel.addEventListener("change", checkSheetCount);
+setTimeout(checkSheetCount, 1200);
+
+function render(p, n, rk){
+  $("total").textContent = session.raks;
+  $("totalItems").textContent = session.items;
+  $("perbrand").innerHTML = "";
+  CONFIG.BRANDS.forEach(b => {
+    const d = document.createElement("div");
+    d.append(b + " ");
+    const x = document.createElement("b"); x.textContent = session.perBrand[b];
+    d.appendChild(x); $("perbrand").appendChild(d);
+  });
+  if(p){
+    $("last").textContent = `[Jalur ${POS}] ${rk} rak | ${n} barang | ${p.brand} | ${p.operator}`;
+  }
+  updateQueue();
+}
+
+/* ---------- BACKUP CSV / EXCEL LOKAL ---------- */
+function getAllBackupBatches(){
+  // Gabungkan historyLog dan queue (deduplikasi berdasar ID batch agar tidak dobel)
+  const map = new Map();
+  historyLog.forEach(b => map.set(b.id, { ...b, statusKirim: queue.some(q => q.id === b.id) ? "Belum Terkirim (Antrean)" : "Terkirim" }));
+  queue.forEach(b => { if(!map.has(b.id)) map.set(b.id, { ...b, statusKirim: "Belum Terkirim (Antrean)" }); });
+  
+  // Tambahkan juga draf aktif yang belum ditekan "Kirim Data" jika ada barangnya
+  if(tx && tx.items && tx.items.length > 0){
+    map.set("DRAFT_AKTIF", {
+      id: "DRAFT_AKTIF",
+      pos: POS,
+      operator: tx.operator || getOperator() || "-",
+      brand: tx.brand || brand || "-",
+      items: tx.items,
+      statusKirim: "Draf Aktif (Belum Selesai)"
+    });
+  }
+  return Array.from(map.values());
+}
+
+function updateBackupUI(){
+  const batches = getAllBackupBatches();
+  const totalRows = batches.reduce((acc, b) => acc + b.items.length, 0);
+  $("exportCsv").disabled = totalRows === 0;
+  $("clearHistory").disabled = historyLog.length === 0;
+
+  if(totalRows === 0){
+    $("backupInfo").textContent = "Belum ada data backup lokal tersimpan di perangkat ini.";
+  } else {
+    $("backupInfo").textContent = `Tersedia backup lokal: ${totalRows} baris barang dari ${batches.length} sesi/batch (aman di memori HP).`;
+  }
+}
+
+$("exportCsv").addEventListener("click", () => {
+  const batches = getAllBackupBatches();
+  if(!batches.length){ beep(false); return; }
+
+  const headers = ["Waktu Kirim", "Waktu Scan", "Jalur", "User", "Brand", "Rak", "Barang", "ID Batch"];
+  const esc = val => `"${String(val == null ? "" : val).replace(/"/g, '""')}"`;
+
+  const nowStr = fmt(new Date());
+  
+  // Tambah "sep=;" di baris 1 supaya Excel otomatis pisah kolom A-H meski beda setting bahasa laptop
+  const lines = [
+    "sep=;",
+    headers.map(esc).join(";")
+  ];
+
+  batches.forEach(b => {
+    const waktuKirim = b.statusKirim === "Terkirim" ? (b.waktuKirim || nowStr) : `${nowStr} (BACKUP)`;
+    
+    b.items.forEach(it => {
+      lines.push([
+        waktuKirim,
+        it.ts,
+        b.pos || POS,
+        b.operator,
+        b.brand,
+        it.rak,
+        it.barang,
+        b.id
+      ].map(esc).join(";"));
+    });
+  });
+
+const csvContent = "\uFEFF" + lines.join("\r\n");
+  const blob = new Blob([csvContent], { type: "application/octet-stream" });
+  const url = URL.createObjectURL(blob);
+
+  const now = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  const stamp = `${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+  const opName = (getOperator() || "USER").replace(/[^a-zA-Z0-9_-]/g, "_");
+  const filename = `Backup_Jalur${POS}_${opName}_${stamp}.csv`;
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  beep(true);
+  say(`File backup siap dibuka di Excel: ${filename}`, "idle");
+  focusInput();
+});
+
+$("clearHistory").addEventListener("click", () => {
+  if(queue.length > 0){
+    alert(`Tidak bisa menghapus backup karena masih ada ${queue.length} batch yang belum terkirim ke spreadsheet! Tunggu hingga online & terkirim dulu.`);
+    return;
+  }
+  if(!confirm("Hapus semua riwayat backup lokal di perangkat ini? Pastikan data sudah masuk ke spreadsheet atau sudah di-download.")) return;
+  historyLog = [];
+  store.del(NS + "history");
+  recalcSessionFromHistory();
+  render(null, 0, 0);
+  $("last").textContent = "Riwayat lokal dibersihkan.";
+  beep(false);
+  say("Riwayat backup lokal dihapus.", "warn");
+  focusInput();
+});
+
+/* ---------- Kamera (opsional, Chrome Android / HTTPS) ---------- */
+if("BarcodeDetector" in window && navigator.mediaDevices?.getUserMedia){
+  $("camBtn").hidden = false;
+  let stream, timer, det;
+  const stop = () => { clearInterval(timer); stream && stream.getTracks().forEach(t=>t.stop()); $("cam").classList.remove("on"); focusInput(); };
+  $("camBtn").addEventListener("click", async () => {
+    try{
+      det = det || new BarcodeDetector();
+      stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"environment" } });
+      const v = $("video"); v.srcObject = stream; await v.play();
+      $("cam").classList.add("on");
+      timer = setInterval(async () => {
+        try{
+          const r = await det.detect(v);
+          if(r.length){ input.value = r[0].rawValue; stop(); handleScan(); }
+        }catch(e){}
+      }, 250);
+    }catch(e){ say("Kamera tidak bisa dibuka (izin ditolak atau bukan HTTPS).", "err"); }
+  });
+  $("camClose").addEventListener("click", stop);
+}
+
+recalcSessionFromHistory();
+renderFlow();
+if(historyLog.length){
+  const lastP = historyLog[historyLog.length - 1];
+  const lastRk = new Set(lastP.items.map(i => i.rak)).size;
+  render(lastP, lastP.items.length, lastRk);
+} else {
+  render(null, 0, 0);
+}
+if(started()) say(`Sesi opname sebelumnya belum selesai dilanjutkan (${tx.items.length} barang).`, "warn");
+updateQueue();
+if(queue.length) flush();
+</script>
+
+<footer>&copy; System Scanner Gudang (By : Juni_VM)</footer>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('themeToggle');
+    var meta = document.querySelector('meta[name="theme-color"]');
+    var colors = { light: '#eef3f2', dark: '#0a1416' };
+    function apply(theme, save) {
+      root.setAttribute('data-theme', theme);
+      if (meta) meta.setAttribute('content', colors[theme]);
+      btn.setAttribute('aria-label', theme === 'dark' ? 'Ganti ke mode siang' : 'Ganti ke mode malam');
+      if (save) { try { localStorage.setItem('portal-theme', theme); } catch (e) {} }
+    }
+    apply(root.getAttribute('data-theme') || 'light', false);
+    btn.addEventListener('click', function () {
+      apply(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true);
+    });
+    if (window.matchMedia) {
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
+        var saved = null;
+        try { saved = localStorage.getItem('portal-theme'); } catch (err) {}
+        if (!saved) apply(e.matches ? 'dark' : 'light', false);
+      });
+    }
+    function net() { var n = document.getElementById('net'); if (n) n.setAttribute('data-s', navigator.onLine ? 'on' : 'off'); }
+    window.addEventListener('online', net); window.addEventListener('offline', net); net();
+  })();
+</script>
+
+</body>
+</html>
