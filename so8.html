@@ -310,14 +310,19 @@
   <div class="status idle" id="status" role="status" aria-live="polite">Pilih user & brand, lalu scan barcode rak.</div>
 
 <!-- Banner Status Sinkronisasi Sheet (Lebih Besar & Jelas) -->
-  <div id="sheetBanner" style="margin-top:12px; padding:12px 16px; border-radius:16px; background:var(--surface-2); border:1.5px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:10px;">
-    <div style="min-width:0;">
+  <div id="sheetBanner" style="margin-top:12px; padding:12px 16px; border-radius:16px; background:var(--surface-2); border:1.5px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+    <div style="min-width:0; flex:1 1 180px;">
       <div style="font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.03em;">Masuk ke Spreadsheet Hari Ini</div>
       <div id="sheetCount" style="font-size:17px; font-weight:800; color:var(--ink); margin-top:2px;">Memeriksa data...</div>
     </div>
-    <button type="button" id="refreshSheetBtn" style="flex:none; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--accent); font:inherit; font-size:13px; font-weight:800; cursor:pointer;">
-      Cek Ulang
-    </button>
+    <div style="display:flex; gap:8px; flex:none;">
+      <button type="button" id="retryPendingBtn" hidden style="padding:10px 14px; border-radius:12px; border:0; background:var(--amber); color:#fff; font:inherit; font-size:13px; font-weight:800; cursor:pointer;">
+        Kirim Ulang
+      </button>
+      <button type="button" id="refreshSheetBtn" style="padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--accent); font:inherit; font-size:13px; font-weight:800; cursor:pointer;">
+        Cek Ulang
+      </button>
+    </div>
   </div>
   
   <div class="tools">
@@ -769,11 +774,11 @@ window.addEventListener("offline", updateQueue);
 function updateSheetBadge(userCount, totalCount){
   const el = $("sheetCount");
   const banner = $("sheetBanner");
+  const retryBtn = $("retryPendingBtn");
   if(!el || !banner) return;
 
   const op = getOperator();
   if(op && typeof userCount === "number"){
-    // Hitung total scan user ini di sesi HP (termasuk yang masih antre)
     const hpUserItems = historyLog
       .filter(b => b.operator.toUpperCase() === op.toUpperCase())
       .reduce((acc, b) => acc + b.items.length, 0);
@@ -781,23 +786,23 @@ function updateSheetBadge(userCount, totalCount){
     const selisih = hpUserItems - userCount;
 
     if(selisih <= 0 && userCount > 0){
-      // KLOP 100% -> Kotak Hijau
       banner.style.background = "var(--green-soft)";
       banner.style.borderColor = "transparent";
       el.style.color = "var(--green)";
       el.textContent = `${op}: ${userCount.toLocaleString("id-ID")} pcs (AMAN ✓)`;
+      if(retryBtn) retryBtn.hidden = true;
     } else if(selisih > 0){
-      // ADA YANG BELUM MASUK -> Kotak Kuning/Amber
       banner.style.background = "var(--amber-soft)";
       banner.style.borderColor = "var(--amber)";
       el.style.color = "var(--amber)";
       el.textContent = `${op}: ${userCount.toLocaleString("id-ID")} / ${hpUserItems.toLocaleString("id-ID")} pcs (Kurang ${selisih})`;
+      if(retryBtn) retryBtn.hidden = false; // Munculkan tombol Kirim Ulang!
     } else {
-      // Masih 0
       banner.style.background = "var(--surface-2)";
       banner.style.borderColor = "var(--line)";
       el.style.color = "var(--ink)";
       el.textContent = `${op}: 0 pcs`;
+      if(retryBtn) retryBtn.hidden = true;
     }
     banner.title = `Total seluruh Jalur ${POS} hari ini: ${(totalCount || 0).toLocaleString("id-ID")} pcs`;
   } else if(typeof totalCount === "number"){
@@ -805,8 +810,49 @@ function updateSheetBadge(userCount, totalCount){
     banner.style.borderColor = "var(--line)";
     el.style.color = "var(--ink)";
     el.textContent = `Total Jalur ${POS}: ${totalCount.toLocaleString("id-ID")} pcs`;
+    if(retryBtn) retryBtn.hidden = true;
   }
 }
+
+async function retryPendingBatches(){
+  const op = getOperator();
+  if(!op){
+    beep(false); say("Pilih user dulu sebelum kirim ulang.", "err"); return;
+  }
+  if(!navigator.onLine){
+    beep(false); say("HP sedang Offline. Nyalakan internet dulu lalu tap Kirim Ulang.", "err"); return;
+  }
+
+  // Ambil semua batch milik user ini di historyLog yang belum ada di queue
+  const queuedIds = new Set(queue.map(q => q.id));
+  const userBatches = historyLog.filter(
+    b => b.operator.toUpperCase() === op.toUpperCase() && !queuedIds.has(b.id)
+  );
+
+  if(!userBatches.length && !queue.length){
+    say("Tidak ada data gantung di memori HP ini.", "warn");
+    return;
+  }
+
+  // Masukkan kembali ke antrean; server (code.gs) otomatis skip yang sudah masuk via _id_batch
+  userBatches.forEach(b => queue.push(b));
+  store.set(NS + "queue", queue);
+  updateQueue();
+
+  const btn = $("retryPendingBtn");
+  if(btn){ btn.disabled = true; btn.textContent = "Mengirim..."; }
+  say(`Mengirim ulang ${queue.length} batch ke spreadsheet...`, "warn");
+
+  await flush();
+  await checkSheetCount();
+
+  if(btn){ btn.disabled = false; btn.textContent = "Kirim Ulang"; }
+  beep(true);
+  say("Proses kirim ulang selesai. Cek status kotak spreadsheet di bawah.", "idle");
+  focusInput();
+}
+
+$("retryPendingBtn").addEventListener("click", retryPendingBatches);
 
 async function checkSheetCount(){
   if(!navigator.onLine || !SCRIPT_URL || SCRIPT_URL.startsWith("PASTE_")) return;
